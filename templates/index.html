@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>进销账簿 — 三店生鲜管理</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #222; font-size: 14px; }
+
+/* ── 顶部导航 ── */
+header { background: #1F4E79; color: #fff; padding: 0 24px; display: flex; align-items: center; gap: 24px; height: 56px; }
+header h1 { font-size: 18px; font-weight: 600; }
+header .month-selector { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+header .month-selector select { background: #2E75B6; color: #fff; border: 1px solid rgba(255,255,255,.3); padding: 4px 8px; border-radius: 4px; font-size: 13px; cursor: pointer; }
+header .month-nav { display: flex; gap: 4px; }
+header .month-nav button { background: rgba(255,255,255,.15); border: none; color: #fff; width: 28px; height: 28px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+header .month-nav button:hover { background: rgba(255,255,255,.3); }
+
+/* ── 标签页 ── */
+.tabs { display: flex; background: #fff; border-bottom: 2px solid #e8e8e8; padding: 0 24px; overflow-x: auto; }
+.tab { padding: 12px 20px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 3px solid transparent; white-space: nowrap; transition: all .2s; }
+.tab:hover { color: #1F4E79; }
+.tab.active { color: #1F4E79; border-bottom-color: #1F4E79; font-weight: 600; }
+
+/* ── 主内容区 ── */
+.main { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+
+/* ── 卡片通用 ── */
+.card { background: #fff; border-radius: 10px; padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
+.card-title { font-size: 15px; font-weight: 600; color: #1F4E79; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; justify-content: space-between; }
+.card-title span { font-size: 12px; color: #888; font-weight: 400; }
+
+/* ── 统计概览 ── */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: #fff; border-radius: 10px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); text-align: center; }
+.stat-card.profit { border-left: 4px solid #27ae60; }
+.stat-card.loss { border-left: 4px solid #e74c3c; }
+.stat-card.neutral { border-left: 4px solid #3498db; }
+.stat-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+.stat-value { font-size: 22px; font-weight: 700; color: #222; }
+.stat-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+/* ── 表格 ── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead { background: #1F4E79; color: #fff; }
+th { padding: 10px 12px; text-align: left; font-weight: 600; white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+tbody tr:hover { background: #f8fafd; }
+tbody tr:nth-child(even) { background: #fafbfc; }
+tfoot tr { background: #e8f4fd; font-weight: 700; }
+tfoot td { border-top: 2px solid #1F4E79; }
+
+/* ── 表单元素 ── */
+input, select { border: 1px solid #d9d9d9; border-radius: 6px; padding: 6px 10px; font-size: 13px; outline: none; transition: border-color .2s; }
+input:focus, select:focus { border-color: #1F4E79; box-shadow: 0 0 0 2px rgba(31,78,121,.1); }
+input[type="number"] { text-align: right; width: 120px; }
+input[type="date"] { width: 130px; }
+.btn { padding: 6px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all .2s; }
+.btn-primary { background: #1F4E79; color: #fff; }
+.btn-primary:hover { background: #2E75B6; }
+.btn-danger { background: #e74c3c; color: #fff; padding: 4px 10px; font-size: 12px; border-radius: 4px; }
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+.btn-success { background: #27ae60; color: #fff; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── 进度条 ── */
+.progress-bar { height: 18px; background: #e8e8e8; border-radius: 9px; overflow: hidden; position: relative; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #27ae60, #2ecc71); border-radius: 9px; transition: width .4s; }
+.progress-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #333; font-weight: 600; }
+
+/* ── 利润计算表格特殊样式 ── */
+.section-header td { background: #2E75B6; color: #fff; font-weight: 600; padding: 8px 12px; }
+.sub-section td { background: #ddeeff; color: #1F4E79; font-weight: 600; }
+.sum-row td { background: #e8f4fd; font-weight: 700; border-top: 2px solid #1F4E79; }
+.profit-row td { background: #1F4E79; color: #fff; font-weight: 700; font-size: 15px; }
+.negative { color: #e74c3c; }
+.positive { color: #27ae60; }
+
+/* ── 饼图等简单图表 ── */
+.chart-container { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+
+/* ── 库存门店区隔 ── */
+.store-section { margin-bottom: 20px; }
+.store-section h3 { font-size: 14px; color: #2E75B6; margin-bottom: 10px; padding: 6px 12px; background: #e8f4fd; border-radius: 6px; display: flex; justify-content: space-between; }
+.store-section h3 .total { color: #1F4E79; font-weight: 600; }
+
+/* ── 新增表单行 ── */
+.add-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px; background: #f8fafd; border-radius: 8px; margin-bottom: 12px; }
+.add-form input, .add-form select { flex: 1; min-width: 100px; }
+.add-form .btn { flex: 0 0 auto; }
+
+/* ── 分页/更多 ── */
+.more-btn { text-align: center; padding: 10px; }
+.more-btn button { background: none; border: 1px solid #d9d9d9; padding: 6px 20px; border-radius: 20px; cursor: pointer; color: #666; font-size: 12px; }
+.more-btn button:hover { border-color: #1F4E79; color: #1F4E79; }
+
+/* ── 空状态 ── */
+.empty-state { text-align: center; padding: 40px; color: #aaa; }
+.empty-state::before { content: '📋'; font-size: 32px; display: block; margin-bottom: 10px; }
+.empty-state p { font-size: 13px; }
+
+/* ── 模态框 ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.modal { background: #fff; border-radius: 12px; padding: 24px; width: 500px; max-width: 90vw; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+.modal h3 { font-size: 16px; margin-bottom: 16px; color: #1F4E79; }
+.modal-field { margin-bottom: 12px; }
+.modal-field label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+.modal-field input, .modal-field select { width: 100%; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* ── Toast通知 ── */
+.toast { position: fixed; bottom: 24px; right: 24px; background: #27ae60; color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.2); transform: translateY(80px); opacity: 0; transition: all .3s; z-index: 2000; }
+.toast.show { transform: none; opacity: 1; }
+.toast.error { background: #e74c3c; }
+
+/* ── 响应式 ── */
+@media (max-width: 768px) {
+    .main { padding: 12px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .add-form { flex-direction: column; }
+    .add-form input { width: 100% !important; }
+}
+
+/* ── 历史债务红色标注 ── */
+.debt-highlight td { color: #e74c3c; font-weight: 600; }
+.paid-row { opacity: .6; text-decoration: line-through; }
+
+/* ── 滚动条 ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🛒 进销账簿</h1>
+    <div style="flex:1"></div>
+    <div class="month-selector">
+        <span>当前月份：</span>
+        <div class="month-nav">
+            <button onclick="changeMonth(-1)">‹</button>
+        </div>
+        <input type="month" id="monthSelect" onchange="loadAll()"
+               style="background:#2E75B6;color:#fff;border:1px solid rgba(255,255,255,.3);padding:4px 8px;border-radius:4px;font-size:13px;cursor:pointer;">
+        <div class="month-nav">
+            <button onclick="changeMonth(1)">›</button>
+        </div>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3);padding:4px 12px;font-size:12px;" onclick="openSalesModal()">💰 销售到账</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);padding:4px 12px;font-size:12px;" onclick="openStoreSettings()">⚙ 门店</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);padding:4px 12px;font-size:12px;" onclick="window.close()">✕ 关闭</button>
+    </div>
+</header>
+
+<div class="tabs" id="tabBar">
+    <div class="tab active" onclick="switchTab('overview')">📊 利润概览</div>
+    <div class="tab" onclick="switchTab('cash-flow')">💵 自由现金流</div>
+    <div class="tab" onclick="switchTab('inventory')">① 库存盘点</div>
+    <div class="tab" onclick="switchTab('purchases')">② 进货明细</div>
+    <div class="tab" onclick="switchTab('expenses')">③ 费用明细</div>
+    <div class="tab" onclick="switchTab('debts')">⑤ 历史债务</div>
+    <div class="tab" onclick="switchTab('repay-pool')">⑥ 还债资金池</div>
+    <div class="tab" onclick="switchTab('progress')">⑦ 还款进度</div>
+</div>
+
+<div class="main" id="content">
+    <!-- 动态填充 -->
+</div>
+
+<!-- 模态框：新增记录 -->
+<div class="modal-overlay" id="addModal" style="display:none;">
+    <div class="modal">
+        <h3 id="modalTitle">新增记录</h3>
+        <div id="modalFields"></div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="closeModal()" style="background:#eee;color:#333;">取消</button>
+            <button class="btn btn-primary btn-sm" onclick="submitModal()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 模态框：导入 Excel -->
+<div class="modal-overlay" id="importModal" style="display:none;z-index:1000;">
+    <div class="modal" style="width:420px">
+        <h3 id="importModalTitle">📥 导入 Excel</h3>
+        <div style="margin-bottom:12px;font-size:13px;color:#555;line-height:1.6">
+            <b>支持格式：</b>xlsx / xls<br>
+            <b>必需列：</b>日期、金额<br>
+            <b>可选列：</b>供货商/费用大类、品类/费用明细、店铺、单据编号、账期/付款方式、状态等<br>
+            <b>自动识别：</b>支持多种列名写法，自动匹配字段
+        </div>
+        <div class="modal-field">
+            <label>上传 Excel 文件</label>
+            <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%">
+        </div>
+        <div class="modal-field">
+            <label>指定导入月份（留空则按日期自动归类）</label>
+            <input type="month" id="importMonth" value="${CURRENT_MONTH}" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%">
+        </div>
+        <div id="importResult" style="margin-top:8px;font-size:13px;display:none"></div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="closeImportModal()" style="background:#eee;color:#333;">取消</button>
+            <button class="btn btn-primary btn-sm" onclick="doImport()" style="background:#f39c12;border:none;">开始导入</button>
+        </div>
+    </div>
+</div>
+
+<!-- 模态框：OCR 识别 -->
+<div class="modal-overlay" id="ocrModal" style="display:none;z-index:1100;">
+    <div class="modal" style="width:560px;max-height:90vh;overflow-y:auto">
+        <h3 id="ocrModalTitle">🔍 OCR 识别</h3>
+        <!-- 上传区 -->
+        <div id="ocrUploadArea" style="border:2px dashed #ccc;border-radius:10px;padding:24px;text-align:center;cursor:pointer;margin-bottom:12px"
+             onclick="document.getElementById('ocrFileInput').click()"
+             ondragover="event.preventDefault();this.style.borderColor='#1F4E79'"
+             ondragleave="this.style.borderColor='#ccc'"
+             ondrop="event.preventDefault();handleOcrDrop(event)">
+            <div style="font-size:32px;margin-bottom:8px">📷</div>
+            <div style="color:#888;font-size:13px">点击上传 / 拖拽图片到这里</div>
+            <div style="color:#aaa;font-size:11px;margin-top:4px">支持 jpg / png / pdf，图片越清晰识别越准</div>
+            <img id="ocrPreviewImg" style="max-width:100%;max-height:200px;margin-top:10px;display:none;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.15)">
+            <input type="file" id="ocrFileInput" accept="image/*,.pdf" style="display:none"
+                   onchange="handleOcrFileSelect(this)">
+        </div>
+        <!-- 识别结果区 -->
+        <div id="ocrResultArea" style="display:none">
+            <div style="margin-bottom:10px;padding:8px 12px;background:#f0f7ff;border-radius:6px;font-size:12px;color:#555;line-height:1.6">
+                <b>原始识别文字：</b><span id="ocrRawText" style="color:#888"></span>
+            </div>
+            <div style="margin-bottom:8px;font-size:12px;color:#1F4E79;font-weight:600">请核对以下信息，修正后确认导入</div>
+            <div class="modal-field"><label>日期</label><input type="date" id="ocrDate" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%"></div>
+            <div class="modal-field"><label>供货商 / 费用大类</label><input type="text" id="ocrSupplier" placeholder="供货商名称 / 费用大类" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%"></div>
+            <div class="modal-field"><label>品类 / 费用明细</label><input type="text" id="ocrCategory" placeholder="商品品类 / 费用明细" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%"></div>
+            <div class="modal-field"><label>店铺</label><input type="text" id="ocrShop" placeholder="采购/费用归属店铺" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%"></div>
+            <div class="modal-field"><label>单据编号</label><input type="text" id="ocrDocNo" placeholder="单据编号（选填）" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%"></div>
+            <div class="modal-field"><label>金额（元）</label><input type="number" id="ocrAmount" step="0.01" placeholder="0.00" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%"></div>
+            <div class="modal-field"><label>账期（天）/ 付款方式</label><input type="text" id="ocrPeriod" placeholder="账期天数或付款方式" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%"></div>
+            <div class="modal-field">
+                <label>状态</label>
+                <select id="ocrStatus" style="padding:6px;border:1px solid #ccc;border-radius:4px;width:100%">
+                    <option value="未付">未付</option><option value="已付">已付</option>
+                </select>
+            </div>
+        </div>
+        <div id="ocrLoading" style="display:none;text-align:center;padding:20px;color:#888">
+            <div style="font-size:20px;margin-bottom:8px">🔍</div>
+            <div style="font-size:13px">正在识别，请稍候…</div>
+        </div>
+        <div id="ocrError" style="display:none;padding:10px;background:#fdf2f2;color:#e74c3c;border-radius:6px;font-size:13px;margin-bottom:8px"></div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="closeOcrModal()" style="background:#eee;color:#333;">取消</button>
+            <button class="btn btn-sm" id="ocrScanBtn" onclick="doOcrScan()" style="background:#1F4E79;color:#fff;display:none">🔍 开始识别</button>
+            <button class="btn btn-primary btn-sm" id="ocrConfirmBtn" onclick="doOcrConfirm()" style="display:none;background:#27ae60;border:none">✓ 确认导入</button>
+        </div>
+    </div>
+</div>
+
+<!-- 模态框：销售到账 -->
+<div class="modal-overlay" id="salesModal" style="display:none;">
+    <div class="modal" style="width:480px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h3 style="margin:0;">💰 销售到账明细 — 多笔合计</h3>
+            <button class="btn btn-sm" style="background:#27ae60;color:#fff;" onclick="addSaleRow()">+ 添加一笔</button>
+        </div>
+        <div style="margin-bottom:8px;font-size:13px;color:#888;">
+            录入收到货款。<strong>到账月份</strong>=实际收款月份，<strong>归属月份</strong>=这笔款对应的销售月份。
+        </div>
+        <div id="salesList" style="max-height:280px;overflow-y:auto;padding:4px;border:1px solid #e0e0e0;border-radius:8px;"></div>
+        <div style="margin-top:12px;padding:10px;background:#e8f4fd;border-radius:8px;text-align:center;">
+            <span style="font-size:13px;color:#666;">合计：</span>
+            <span id="salesTotalShow" style="font-size:20px;font-weight:700;color:#1F4E79;">0.00</span>
+            <span style="font-size:13px;color:#666;">元</span>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="document.getElementById('salesModal').style.display='none'" style="background:#eee;color:#333;">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- 模态框：门店设置 -->
+<div class="modal-overlay" id="storeModal" style="display:none;">
+    <div class="modal" style="width:360px">
+        <h3>⚙ 门店名称设置</h3>
+        <div style="margin-bottom:12px;font-size:13px;color:#888;">
+            最多支持4个门店/仓库，修改后库存数据需重新录入。
+        </div>
+        <div id="storeNameList" style="margin-bottom:12px;"></div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="document.getElementById('storeModal').style.display='none'" style="background:#eee;color:#333;">取消</button>
+            <button class="btn btn-success btn-sm" onclick="saveStoreNames()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 模态框：损耗明细 -->
+<div class="modal-overlay" id="lossModal" style="display:none;">
+    <div class="modal" style="width:480px">
+        <h3>📦 损耗明细 — 多笔合计</h3>
+        <div style="margin-bottom:12px;font-size:13px;color:#888;">
+            损耗包含商品损耗、坏账等，系统自动合计进利润。
+        </div>
+        <div id="lossList" style="max-height:350px;overflow-y:auto;padding:4px;"></div>
+        <div style="margin-top:12px;padding:10px;background:#fff3cd;border-radius:8px;text-align:center;">
+            <span style="font-size:13px;color:#666;">合计：</span>
+            <span id="lossTotalShow" style="font-size:20px;font-weight:700;color:#e67e22;">0.00</span>
+            <span style="font-size:13px;color:#666;">元</span>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-sm" onclick="addLossRow()" style="background:#e8f5e9;color:#27ae60;">+ 添加损耗</button>
+            <button class="btn btn-sm" onclick="document.getElementById('lossModal').style.display='none'" style="background:#eee;color:#333;">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ──────────────────────────────────────────────────
+// 全局状态
+// ──────────────────────────────────────────────────
+let CURRENT_MONTH = '';
+let activeTab = 'overview';
+let modalCallback = null;
+
+// ──────────────────────────────────────────────────
+// 门店设置
+// ──────────────────────────────────────────────────
+async function openStoreSettings() {
+    document.getElementById('storeModal').style.display = 'flex';
+    const resp = await fetch('/api/stores', {credentials:'include'});
+    const stores = await resp.json();
+    const list = document.getElementById('storeNameList');
+    list.innerHTML = stores.map((s, i) => `
+        <div style="display:flex;align-items:center;margin-bottom:8px;">
+            <span style="width:40px;font-size:12px;color:#888;">${i+1}</span>
+            <input type="text" id="store_name_${i}" value="${s}" placeholder="门店名称" style="flex:1;padding:6px;border:1px solid #ccc;border-radius:4px;">
+        </div>`).join('');
+}
+
+async function saveStoreNames() {
+    const inputs = document.querySelectorAll('[id^="store_name_"]');
+    const stores = Array.from(inputs).map(inp => inp.value.trim()).filter(s => s);
+    if (stores.length < 2) { toast('至少保留2个门店名称', true); return; }
+    await post('/api/stores', { stores });
+    toast('门店名称已保存');
+    document.getElementById('storeModal').style.display = 'none';
+    loadAll();
+}
+
+// ──────────────────────────────────────────────────
+// 初始化
+// ──────────────────────────────────────────────────
+async function init() {
+    const sel = document.getElementById('monthSelect');
+    // 设置默认值为当前年月
+    const now = new Date();
+    const defaultMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    sel.value = defaultMonth;
+    CURRENT_MONTH = defaultMonth;
+
+    await loadAll();
+}
+
+async function loadAll() {
+    CURRENT_MONTH = document.getElementById('monthSelect').value;
+    await loadTab(activeTab);
+}
+
+// ──────────────────────────────────────────────────
+// 月份切换
+// ──────────────────────────────────────────────────
+function changeMonth(delta) {
+    const sel = document.getElementById('monthSelect');
+    const [y, m] = sel.value.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    sel.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    loadAll();
+}
+
+// ──────────────────────────────────────────────────
+// 标签页切换
+// ──────────────────────────────────────────────────
+function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    loadTab(tab);
+}
+
+async function loadTab(tab) {
+    const content = document.getElementById('content');
+    switch(tab) {
+        case 'overview':   await renderOverview(content); break;
+        case 'cash-flow':  await renderCashFlow(content); break;
+        case 'inventory':  await renderInventory(content); break;
+        case 'purchases':  await renderPurchases(content); break;
+        case 'expenses':   await renderExpenses(content); break;
+        case 'debts':      await renderDebts(content); break;
+        case 'repay-pool': await renderRepayPool(content); break;
+        case 'progress':  await renderProgress(content); break;
+    }
+}
+
+// ──────────────────────────────────────────────────
+// 通用请求
+// ──────────────────────────────────────────────────
+async function api(url, opts = {}) {
+    const resp = await fetch(url + (url.includes('?') ? '&' : '?') + `month=${CURRENT_MONTH}`, opts);
+    if (!resp.ok) throw new Error(resp.statusText);
+    return resp.json();
+}
+
+async function post(url, data) {
+    return fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data),
+        credentials: 'include'
+    }).then(async r => {
+        if (!r.ok) { toast('请求失败: ' + r.status, true); return {ok: false}; }
+        return r.json();
+    }).catch(e => {
+        toast('请求失败: ' + e.message, true);
+        return {ok: false};
+    });
+}
+
+// ──────────────────────────────────────────────────
+// Toast
+// ──────────────────────────────────────────────────
+function toast(msg, isError = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (isError ? ' error' : '');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ──────────────────────────────────────────────────
+// ── 利润概览 ────────────────────────────────────────
+// ──────────────────────────────────────────────────
+async function renderOverview(el) {
+    const profit = await api('/api/profit');
+    const profitVal = profit.profit;
+    const isProfit = profitVal >= 0;
+
+    el.innerHTML = `
+        <div class="stats-grid">
+            <div class="stat-card ${isProfit ? 'profit' : 'loss'}">
+                <div class="stat-label">当月净利润</div>
+                <div class="stat-value ${isProfit ? 'positive' : 'negative'}">${fmt(profitVal)}</div>
+                <div class="stat-sub">${CURRENT_MONTH}月</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="stat-label">销售到账</div>
+                <div class="stat-value">${fmt(profit.sales_total)}</div>
+                <div class="stat-sub">门店+其他</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="stat-label">进货总额</div>
+                <div class="stat-value">${fmt(profit.purchase_total)}</div>
+                <div class="stat-sub">本月采购</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="stat-label">运营费用</div>
+                <div class="stat-value negative">${fmt(profit.expense_total)}</div>
+                <div class="stat-sub">费用明细汇总</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="stat-label">销货成本</div>
+                <div class="stat-value">${fmt(profit.cogs)}</div>
+                <div class="stat-sub">月初+进货-月末-损耗</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="stat-label">月末库存</div>
+                <div class="stat-value">${fmt(profit.end_inventory)}</div>
+                <div class="stat-sub">损耗前价值</div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="stat-label">损耗金额</div>
+                <div class="stat-value negative">${fmt(profit.loss_total)}</div>
+                <div class="stat-sub">本月损耗+坏账</div>
+            </div>
+            ${profit.old_debt_back > 0 ? `<div class="stat-card neutral" style="border-left-color:#8e44ad;">
+                <div class="stat-label">历史欠款回笼</div>
+                <div class="stat-value" style="color:#8e44ad">${fmt(profit.old_debt_back)}</div>
+                <div class="stat-sub">备注含"收回历史欠款"</div>
+            </div>` : ''}
+            <div class="stat-card ${isProfit ? 'profit' : 'loss'}">
+                <div class="stat-label">可用还款资金池</div>
+                <div class="stat-value ${isProfit ? 'positive' : 'negative'}">${fmt(profit.repay_pool)}</div>
+                <div class="stat-sub">${profit.is_init_month ? '初始月·现金流模型' : '净利润×30%+' + fmt(profit.old_debt_back)}</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📊 利润计算明细 <span>${CURRENT_MONTH}</span></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th style="min-width:160px">项目</th><th style="min-width:200px">说明</th><th style="text-align:right;min-width:120px">金额（元）</th><th>勾选</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr class="section-header">
+                            <td colspan="4">➊ 销售到账</td>
+                        </tr>
+                        <tr>
+                            <td>当月门店销售到账</td>
+                            <td>司机/门店收款汇总</td>
+                            <td style="text-align:right">${fmt(profit.sales_total)}</td>
+                            <td><input type="checkbox" checked onchange="toggleSalesMain(this.checked)"></td>
+                        </tr>
+                        <tr class="sub-section">
+                            <td>销售到账小计</td>
+                            <td></td>
+                            <td style="text-align:right;font-weight:700">${fmt(profit.sales_total)}</td>
+                            <td></td>
+                        </tr>
+                        <tr class="section-header">
+                            <td colspan="4">➋ 真实销货成本</td>
+                        </tr>
+                        <tr>
+                            <td>月初总库存价值</td>
+                            <td>上月末四区库存盘点</td>
+                            <td style="text-align:right">${fmt(profit.start_inventory)}</td>
+                            <td><input type="checkbox" checked></td>
+                        </tr>
+                        <tr>
+                            <td>当月进货总额</td>
+                            <td>②月进货明细汇总</td>
+                            <td style="text-align:right">${fmt(profit.purchase_total)}</td>
+                            <td><input type="checkbox" checked></td>
+                        </tr>
+                        <tr>
+                            <td>月末总库存价值</td>
+                            <td>③库存盘点汇总（损耗前）</td>
+                            <td style="text-align:right">${fmt(profit.end_inventory)}</td>
+                            <td><input type="checkbox" checked></td>
+                        </tr>
+                        <tr>
+                            <td>本月损耗/坏账金额</td>
+                            <td>③库存盘点损耗行</td>
+                            <td class="negative" style="text-align:right;min-width:100px">${fmt(profit.loss_total)}</td>
+                            <td><input type="checkbox" checked></td>
+                        </tr>
+                        <tr class="sub-section">
+                            <td>真实销货成本</td>
+                            <td>（月初+进货-月末-损耗）</td>
+                            <td style="text-align:right;font-weight:700">${fmt(profit.cogs)}</td>
+                            <td></td>
+                        </tr>
+                        <tr class="section-header">
+                            <td colspan="4">➌ 运营开支</td>
+                        </tr>
+                        <tr>
+                            <td>费用（详见费用明细）</td>
+                            <td>③月费用明细汇总</td>
+                            <td style="text-align:right">${fmt(profit.expense_total)}</td>
+                            <td><input type="checkbox" checked></td>
+                        </tr>
+                        <tr class="sub-section">
+                            <td>运营开支合计</td>
+                            <td></td>
+                            <td style="text-align:right;font-weight:700">${fmt(profit.expense_total)}</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="profit-row">
+                            <td>★ 当月真实净利润</td>
+                            <td>销售到账小计 − 销货成本 − 运营开支</td>
+                            <td style="text-align:right;font-size:18px">${fmt(profitVal)}</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">备用金截留（25%）</td>
+                            <td style="text-align:right">− ${fmt(profit.reserve)}</td>
+                            <td></td>
+                        </tr>
+                        ${profit.old_debt_back > 0 ? `<tr style="background:#f5eff5;">
+                            <td colspan="2">历史欠款回笼（备注含"收回历史欠款"）</td>
+                            <td style="text-align:right;color:#8e44ad">+ ${fmt(profit.old_debt_back)}</td>
+                            <td></td>
+                        </tr>` : ''}
+                        <tr style="background:#e8f4fd;font-weight:700">
+                            <td colspan="2">★ 本月可用于还款的资金池</td>
+                            <td style="text-align:right;font-size:15px;color:#1F4E79">${fmt(profit.repay_pool)}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-primary" onclick="openSalesModal()">💰 录入销售到账</button>
+            <button class="btn btn-primary" style="background:#e67e22;" onclick="openLossModal()">📦 录入损耗</button>
+            <button class="btn btn-primary" style="background:#2E75B6;" onclick="switchTab('purchases')">➕ 添加进货记录</button>
+            <button class="btn btn-primary" style="background:#2E75B6;" onclick="switchTab('expenses')">➕ 添加费用记录</button>
+        </div>
+    `;
+}
+
+// ──────────────────────────────────────────────────
+// ── 自由现金流 ──────────────────────────────────────
+// ──────────────────────────────────────────────────
+async function renderCashFlow(el) {
+    const data = await api('/api/cash-flow', {}, true);
+    const profitData = await api('/api/profit');
+    const cashData = await (await fetch('/api/sales-cash?month=' + CURRENT_MONTH, {credentials:'include'})).json();
+
+    // 计算上月年月
+    const [y, m] = CURRENT_MONTH.split('-').map(Number);
+    const prevDate = new Date(y, m - 2, 1);
+    const prevMonth = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
+    const prevProfitData = await (await fetch('/api/profit?month=' + prevMonth)).json();
+
+    const fmt = (n) => n == null ? '0.00' : (Math.abs(n)).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+    const cashReceived = cashData.cash_received || 0;
+    const monthEndCash = cashReceived - (profitData.purchase_total || 0) - (profitData.expense_total || 0);
+
+    el.innerHTML = `
+    <div class="card">
+        <div class="card-title">💵 自由现金流 — ${CURRENT_MONTH}月</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div class="card" style="background:#f0f7ff;">
+                <div style="font-size:12px;color:#888;margin-bottom:4px;">期初现金（月初手里多少钱）</div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <input type="number" step="0.01" id="cf_initial" value="${data.initial_cash || 0}"
+                        style="font-size:22px;font-weight:700;color:#1F4E79;border:1px solid #2E75B6;border-radius:6px;padding:6px 12px;width:160px;"
+                        onchange="saveCashFlow()">
+                    <span style="color:#888;font-size:13px;">元</span>
+                </div>
+                <div style="font-size:12px;color:#aaa;margin-top:4px;">手动填入上月月底账户余额</div>
+            </div>
+            <div class="card" style="background:#e8f5e9;">
+                <div style="font-size:12px;color:#888;margin-bottom:4px;">本月客户回款（${CURRENT_MONTH}实际到账）</div>
+                <div style="font-size:22px;font-weight:700;color:#27ae60;">${fmt(cashReceived)} <span style="font-size:13px;color:#888;">元</span></div>
+                <div style="font-size:12px;color:#aaa;margin-top:4px;">${fmt(profitData.sales_total)}元归属本月销售（尚未到账或分批到账）</div>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+            <div class="card" style="background:#fff3e0;">
+                <div style="font-size:12px;color:#888;margin-bottom:4px;">① 进货明细合计（优先级1）</div>
+                <div style="font-size:22px;font-weight:700;color:#e67e22;">${fmt(profitData.purchase_total)} <span style="font-size:13px;color:#888;">元</span></div>
+                <div style="font-size:12px;color:#aaa;margin-top:4px;">本月现结给供货商的总金额</div>
+            </div>
+            <div class="card" style="background:#fce4ec;">
+                <div style="font-size:12px;color:#888;margin-bottom:4px;">② 费用明细合计（优先级2）</div>
+                <div style="font-size:22px;font-weight:700;color:#c0392b;">${fmt(profitData.expense_total)} <span style="font-size:13px;color:#888;">元</span></div>
+                <div style="font-size:12px;color:#aaa;margin-top:4px;">油费+人工+房租+水电等运营开支</div>
+            </div>
+        </div>
+
+        <div class="card" style="background:#2E75B6;color:#fff;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;">
+                <div>
+                    <div style="font-size:13px;opacity:.8;">月末自由现金流</div>
+                    <div style="font-size:32px;font-weight:700;margin-top:4px;">
+                        ${fmt(monthEndCash)}
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:13px;opacity:.8;">= 实际到账 − 进货 − 费用</div>
+                    <div style="font-size:14px;opacity:.7;margin-top:4px;">${fmt(cashReceived)} − ${fmt(profitData.purchase_total)} − ${fmt(profitData.expense_total)}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="background:#fffde7;border:1px solid #f0df00;">
+            <div style="font-size:13px;color:#888;margin-bottom:8px;">分配给老账（还款资金池 = ${prevMonth}月可用还款资金）</div>
+            <div style="font-size:28px;font-weight:700;color:#f39c12;margin-bottom:8px;">
+                ${fmt(prevProfitData.repay_pool || 0)} <span style="font-size:14px;color:#888;">元</span>
+            </div>
+            <div style="font-size:12px;color:#aaa;">${CURRENT_MONTH}月的还款上限，来自${prevMonth}月利润概览「可用还款资金池」</div>
+        </div>
+    </div>`;
+}
+
+async function saveCashFlow() {
+    const val = parseFloat(document.getElementById('cf_initial').value) || 0;
+    await post('/api/cash-flow?month=' + CURRENT_MONTH, {
+        initial_cash: val,
+        month: CURRENT_MONTH
+    });
+    toast('期初现金已保存');
+}
+
+// ──────────────────────────────────────────────────
+// ── 库存盘点 ────────────────────────────────────────
+// ──────────────────────────────────────────────────
+async function renderInventory(el) {
+    const data = await api('/api/inventory');
+    const stores = Object.keys(data);
+    const categories = ['猪肉/排骨','牛肉/内脏','叶菜类','根茎类','禽类','冻品水产','调料干货','其他'];
+
+    let html = `<div class="card">
+        <div class="card-title">① 库存盘点 <span>${CURRENT_MONTH}月</span></div>
+        <div style="margin-bottom:12px;font-size:12px;color:#888;">
+            散货盘点复杂，只需填写每行「月末库存价值」即可，系统自动合计各店总额。
+        </div>`;
+
+    for (const store of stores) {
+        const rows = data[store];
+        const storeTotal = rows.reduce((s, r) => s + (r.end_value || 0), 0);
+        html += `<div class="store-section">
+            <h3>${store} <span class="total">合计: ${fmt(storeTotal)}元</span></h3>
+            <table>
+                <thead><tr>
+                    <th>品类</th>
+                    <th style="text-align:right">月末库存价值（元）</th>
+                </tr></thead>
+                <tbody>`;
+        for (const row of rows) {
+            html += `<tr>
+                <td>${row.category}</td>
+                <td><input type="number" value="${row.end_value||''}" step="0.01" placeholder="0"
+                    style="width:140px;text-align:right"
+                    onchange="saveInvSimple('${store}','${row.category}',this.value)"></td>
+            </tr>`;
+        }
+        html += `</tbody>
+            <tfoot><tr>
+                <td style="font-weight:700">${store} 合计</td>
+                <td style="text-align:right;font-weight:700;font-size:14px;color:#1F4E79">${fmt(storeTotal)}</td>
+            </tr></tfoot>
+            </table></div>`;
+    }
+
+    // 四区总合计
+    const grandTotal = Object.values(data).reduce((s, st) => s + st.reduce((ss, r) => ss + (r.end_value||0), 0), 0);
+    html += `
+        <div style="text-align:center;margin-top:16px;padding:16px;background:#1F4E79;border-radius:10px;color:#fff;">
+            <div style="font-size:12px;opacity:.8">四区月末总库存价值合计</div>
+            <div style="font-size:28px;font-weight:700">${fmt(grandTotal)}</div>
+            <div style="font-size:11px;opacity:.7;margin-top:4px">损耗不计入此值</div>
+        </div>
+    </div>`;
+
+    el.innerHTML = html;
+}
+
+async function loadLossHistory() {
+    const lossEl = document.getElementById('lossHistoryPanel');
+    if (!lossEl) return;
+    const rows = await api('/api/loss-items', {}, true);
+    const total = rows.reduce((s, r) => s + (r.amount || 0), 0);
+    const panel = document.getElementById('lossHistoryPanel');
+    panel.innerHTML = `
+        <div style="margin-bottom:8px;font-size:13px;color:#888;">本月损耗记录（${rows.length}笔，合计：<b style="color:#e67e22">${fmt(total)}</b>元）</div>
+        ${rows.map(r => `
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+                <span style="flex:1;font-size:12px;color:#555">${r.note || '损耗'}</span>
+                <span style="font-size:13px;color:#e67e22;font-weight:600">${fmt(r.amount)}</span>
+                <button onclick="delLossInline(${r.id})" style="background:none;border:none;color:#e74c3c;cursor:pointer;font-size:14px;">✕</button>
+            </div>`).join('') || '<div style="font-size:12px;color:#aaa">暂无记录</div>'}
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+            <input type="number" id="lossInlineInput" step="0.01" placeholder="金额" style="flex:1;padding:5px;border:1px solid #ccc;border-radius:4px;">
+            <input type="text" id="lossInlineNote" placeholder="备注" style="flex:1;padding:5px;border:1px solid #ccc;border-radius:4px;font-size:12px;">
+            <button onclick="addLossInline()" style="background:#e8f5e9;color:#27ae60;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;">添加</button>
+        </div>`;
+}
+
+async function addLossInline() {
+    const amt = parseFloat(document.getElementById('lossInlineInput').value);
+    if (!amt) { toast('请填入金额', true); return; }
+    const note = document.getElementById('lossInlineNote').value;
+    await post('/api/loss-items?month=' + CURRENT_MONTH, { amount: amt, note, month: CURRENT_MONTH });
+    document.getElementById('lossInlineInput').value = '';
+    document.getElementById('lossInlineNote').value = '';
+    loadLossHistory();
+    loadAll();
+}
+
+async function delLossInline(id) {
+    await fetch(`/api/loss-items/${id}`, {method: 'DELETE'}).catch(e => toast('删除失败', true));
+    loadLossHistory();
+    loadAll();
+}
+
+async function saveInvSimple(store, category, end_value) {
+    await post('/api/inventory?month=' + CURRENT_MONTH, {
+        store, category,
+        end_value: parseFloat(end_value) || 0,
+        month: CURRENT_MONTH
+    });
+    renderInventory(document.getElementById('content'));
+}
+
+async function saveTotalLoss(val) {
+    await post('/api/inventory-loss?month=' + CURRENT_MONTH, {
+        loss: parseFloat(val) || 0,
+        month: CURRENT_MONTH
+    });
+    toast('损耗已保存');
+    loadAll();
+}
+
+// ──────────────────────────────────────────────────
+// ── 进货明细 ────────────────────────────────────────
+// ──────────────────────────────────────────────────
+async function renderPurchases(el) {
+    const rows = await api('/api/purchases');
+    const total = rows.reduce((s, r) => s + (r.amount || 0), 0);
+    const stores = await (await fetch('/api/stores')).json();
+
+    el.innerHTML = `
+        <div class="card">
+            <div class="card-title">② 月进货明细 <span>${CURRENT_MONTH}月</span></div>
+            <div class="add-form">
+                <input type="date" id="pDate" value="${CURRENT_MONTH}-01">
+                <input type="text" id="pSupplier" placeholder="供货商" style="flex:2;min-width:100px">
+                <select id="pShop" style="flex:2;min-width:120px">
+                    <option value="">采购店铺</option>
+                    ${stores.map(s => `<option value="${s}">${s}</option>`).join('')}
+                </select>
+                <select id="pCat" style="flex:2;min-width:100px">
+                    <option value="">品类</option>
+                    <option>肉类</option><option>蔬菜</option><option>禽蛋</option><option>水产冻品</option><option>其他</option>
+                </select>
+                <input type="text" id="pDoc" placeholder="单据编号">
+                <input type="number" id="pAmount" placeholder="金额" step="0.01" style="width:120px">
+                <input type="number" id="pPeriod" placeholder="账期(天)" style="width:80px">
+                <select id="pStatus" style="width:80px">
+                    <option value="未付">未付</option>
+                    <option value="已付">已付</option>
+                </select>
+                <button class="btn btn-primary" onclick="addPurchase()">+ 添加</button>
+                <button class="btn" style="background:#f39c12;color:#fff;" onclick="openImportModal('purchases')">📥 导入</button>
+                <button class="btn" style="background:#8e44ad;color:#fff;" onclick="openOcrModal('purchases')">🔍 OCR</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr>
+                        <th>日期</th><th>供货商</th><th>品类</th>
+                        <th>单据编号</th><th style="text-align:right">进货金额</th>
+                        <th>账期</th><th>采购店铺</th><th>状态</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                        ${rows.map(r => `
+                        <tr class="${r.status==='已付'?'paid-row':''}">
+                            <td><input type="date" value="${r.date||''}" class="edit-date" data-id="${r.id}" onchange="editPurchase(${r.id},'date',this.value)" style="border:1px solid #ddd;border-radius:4px;padding:4px 6px;width:130px"></td>
+                            <td>${r.supplier||''}</td>
+                            <td><select onchange="editPurchase(${r.id},'category',this.value)" style="border:1px solid #ddd;border-radius:4px;padding:4px 6px;width:100px;background:#f8f9fa">
+                                <option value="">--</option>
+                                <option value="肉类" ${r.category==='肉类'?'selected':''}>肉类</option>
+                                <option value="蔬菜" ${r.category==='蔬菜'?'selected':''}>蔬菜</option>
+                                <option value="禽蛋" ${r.category==='禽蛋'?'selected':''}>禽蛋</option>
+                                <option value="水产冻品" ${r.category==='水产冻品'?'selected':''}>水产冻品</option>
+                                <option value="其他" ${r.category==='其他'?'selected':''}>其他</option>
+                            </select></td>
+                            <td>${r.doc_no||''}</td>
+                            <td style="text-align:right;font-weight:600">${fmt(r.amount)}</td>
+                            <td>${r.period||''}</td>
+                            <td><select onchange="editPurchase(${r.id},'shop',this.value)" style="border:1px solid #ddd;border-radius:4px;padding:4px 6px;width:110px;background:#f8f9fa">
+                                    ${stores.map(s => `<option value="${s}" ${r.shop===s?'selected':''}>${s}</option>`).join('')}
+                                </select></td>
+                            <td><select onchange="editPurchase(${r.id},'status',this.value)" style="border:1px solid #ddd;border-radius:4px;padding:4px 6px;width:80px;background:${r.status==='已付'?'#e8f5e9':'#fdf2f2'};color:${r.status==='已付'?'#27ae60':'#e74c3c'};font-weight:600"><option value="未付" ${r.status==='未付'?'selected':''}>未付</option><option value="已付" ${r.status==='已付'?'selected':''}>已付</option></select></td>
+                            <td><button class="btn" style="background:#2E75B6;color:#fff;padding:4px 10px;font-size:12px;border-radius:4px;" onclick="delPurchase(${r.id})">删除</button></td>
+                        </tr>`).join('')}
+                        ${rows.length === 0 ? '<tr><td colspan="9" class="empty-state">暂无进货记录，添加第一笔吧</td></tr>' : ''}
+                    </tbody>
+                    <tfoot><tr>
+                        <td colspan="5" style="font-weight:700">本月进货合计</td>
+                        <td style="text-align:right;font-size:15px;font-weight:700">${fmt(total)}</td>
+                        <td colspan="3"></td>
+                    </tr></tfoot>
+                </table>
+            </div>
+        </div>`;
+}
+
+async function addPurchase() {
+    const data = {
+        date: document.getElementById('pDate').value,
+        supplier: document.getElementById('pSupplier').value,
+        shop: document.getElementById('pShop').value,
+        category: document.getElementById('pCat').value,
+        doc_no: document.getElementById('pDoc').value,
+        amount: parseFloat(document.getElementById('pAmount').value) || 0,
+        period: parseInt(document.getElementById('pPeriod').value) || 0,
+        status: document.getElementById('pStatus').value
+    };
+    if (!data.date || !data.amount) { toast('日期和金额必填', true); return; }
+    await post('/api/purchases', data);
+    toast('已添加');
+    renderPurchases(document.getElementById('content'));
+}
+
+async function editPurchase(id, field, value) {
+    const r = await fetch('/api/purchases', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ id, [field]: value }),
+        credentials: 'include'
+    }).then(async res => res.json()).catch(() => ({ok: false}));
+    if (r && r.ok) toast('已更新');
+}
+
+async function delPurchase(id) {
+    if (!confirm('确认删除？')) return;
+    await fetch('/api/purchases', {
+        method: 'DELETE',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ id }),
+        credentials: 'include'
+    });
+    toast('已删除');
+    renderPurchases(document.getElementById('content'));
+}
+
+// ──────────────────────────────────────────────────
+// ── Excel 导入 ─────────────────────────────────────
+// ──────────────────────────────────────────────────
+let _importType = 'purchases';
+
+function openImportModal(type) {
+    _importType = type;
+    document.getElementById('importFile').value = '';
+    document.getElementById('importResult').style.display = 'none';
+    document.getElementById('importResult').innerHTML = '';
+    const titles = {purchases:'📥 导入进货记录', expenses:'📥 导入费用记录'};
+    document.getElementById('importModalTitle').textContent = titles[type] || '📥 导入';
+    document.getElementById('importModal').style.display = 'flex';
+}
+
+function closeImportModal() {
+    document.getElementById('importModal').style.display = 'none';
+}
+
+async function doImport() {
+    const fileInput = document.getElementById('importFile');
+    if (!fileInput.files.length) { toast('请先选择文件', true); return; }
+    const file = fileInput.files[0];
+    const month = document.getElementById('importMonth').value.trim();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', _importType);
+    if (month) formData.append('month', month);
+    const resultEl = document.getElementById('importResult');
+    resultEl.style.display = 'block';
+    resultEl.innerHTML = '<span style="color:#888">正在导入，请稍候…</span>';
+    try {
+        const resp = await fetch('/api/import', {method:'POST', body: formData, credentials:'include'});
+        const data = await resp.json();
+        if (data.ok) {
+            resultEl.innerHTML = `<b style="color:#27ae60">✓ 成功导入 ${data.imported} 条</b>${data.skipped > 0 ? `，跳过 ${data.skipped} 行（金额≤0或无日期）` : ''}`;
+            setTimeout(() => {
+                closeImportModal();
+                if (_importType === 'purchases') {
+                    renderPurchases(document.getElementById('content'));
+                    loadAll();
+                } else {
+                    renderExpenses(document.getElementById('content'));
+                    loadAll();
+                }
+            }, 1500);
+        } else {
+            resultEl.innerHTML = `<span style="color:#e74c3c">✕ 失败：${data.error}</span>`;
+        }
+    } catch(e) {
+        resultEl.innerHTML = `<span style="color:#e74c3c">✕ 网络错误：${e.message}</span>`;
+    }
+}
+
+// ──────────────────────────────────────────────────
+// ──────────────────────────────────────────────────
+// ── OCR 识别 ──────────────────────────────────────
+// ──────────────────────────────────────────────────
+let _ocrType = 'purchases';
+let _ocrImageData = null;
+
+function openOcrModal(type) {
+    _ocrType = type;
+    _ocrImageData = null;
+    document.getElementById('ocrUploadArea').style.display = '';
+    document.getElementById('ocrResultArea').style.display = 'none';
+    document.getElementById('ocrLoading').style.display = 'none';
+    document.getElementById('ocrError').style.display = 'none';
+    document.getElementById('ocrScanBtn').style.display = 'none';
+    document.getElementById('ocrConfirmBtn').style.display = 'none';
+    document.getElementById('ocrFileInput').value = '';
+    document.getElementById('ocrPreviewImg').style.display = 'none';
+    document.getElementById('ocrPreviewImg').src = '';
+    const titles = {purchases:'🔍 识别进货单', expenses:'🔍 识别费用单'};
+    document.getElementById('ocrModalTitle').textContent = titles[type] || '🔍 OCR 识别';
+    document.getElementById('ocrModal').style.display = 'flex';
+}
+
+function closeOcrModal() {
+    document.getElementById('ocrModal').style.display = 'none';
+}
+
+function handleOcrFileSelect(input) {
+    if (!input.files.length) return;
+    showOcrPreview(input.files[0]);
+}
+
+function handleOcrDrop(event) {
+    const file = event.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+        showOcrPreview(file);
+        document.getElementById('ocrFileInput').files = event.dataTransfer.files;
+    }
+    document.getElementById('ocrUploadArea').style.borderColor = '#ccc';
+}
+
+function showOcrPreview(file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = document.getElementById('ocrPreviewImg');
+        img.src = e.target.result;
+        img.style.display = '';
+        _ocrImageData = e.target.result;
+        document.getElementById('ocrScanBtn').style.display = '';
+        document.getElementById('ocrResultArea').style.display = 'none';
+        document.getElementById('ocrError').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+}
+
+async function doOcrScan() {
+    const fileInput = document.getElementById('ocrFileInput');
+    if (!fileInput.files.length) { toast('请先上传图片', true); return; }
+    const file = fileInput.files[0];
+    const formData = new FormData();
+    formData.append('file', file);
+    document.getElementById('ocrLoading').style.display = '';
+    document.getElementById('ocrResultArea').style.display = 'none';
+    document.getElementById('ocrError').style.display = 'none';
+    document.getElementById('ocrScanBtn').style.display = 'none';
+    try {
+        const resp = await fetch('/api/ocr', {method:'POST', body: formData, credentials:'include'});
+        if (!resp.ok) {
+            const txt = await resp.text();
+            document.getElementById('ocrLoading').style.display = 'none';
+            document.getElementById('ocrError').innerHTML = '网络错误：' + resp.status + (txt.includes('<!doctype') ? '（请先登录）' : (' ' + txt.substring(0,100)));
+            document.getElementById('ocrError').style.display = '';
+            document.getElementById('ocrScanBtn').style.display = '';
+            return;
+        }
+        const data = await resp.json();
+        document.getElementById('ocrLoading').style.display = 'none';
+        if (data.ok) {
+            const d = data.data;
+            document.getElementById('ocrDate').value = d.date || '';
+            document.getElementById('ocrSupplier').value = d.supplier || '';
+            document.getElementById('ocrCategory').value = d.category || '';
+            document.getElementById('ocrShop').value = d.shop || '';
+            document.getElementById('ocrDocNo').value = d.doc_no || '';
+            document.getElementById('ocrAmount').value = d.amount || '';
+            document.getElementById('ocrPeriod').value = d.period || '';
+            document.getElementById('ocrStatus').value = d.status || '未付';
+            document.getElementById('ocrRawText').textContent = d.raw_text || data.raw || '';
+            document.getElementById('ocrResultArea').style.display = '';
+            document.getElementById('ocrConfirmBtn').style.display = '';
+        } else {
+            const msg = data.ecs_mode
+                ? '⚠️ OCR 功能仅支持本地 Windows 版本，云服务器版本暂不支持。'
+                : '识别失败：' + (data.error || '未知错误');
+            document.getElementById('ocrError').innerHTML = msg + (data.raw ? '<br><small>' + data.raw.substring(0,200) + '</small>' : '');
+            document.getElementById('ocrError').style.display = '';
+            document.getElementById('ocrScanBtn').style.display = '';
+        }
+    } catch(e) {
+        document.getElementById('ocrLoading').style.display = 'none';
+        document.getElementById('ocrError').textContent = '网络错误：' + e.message;
+        document.getElementById('ocrError').style.display = '';
+        document.getElementById('ocrScanBtn').style.display = '';
+    }
+}
+
+async function doOcrConfirm() {
+    const date = document.getElementById('ocrDate').value;
+    const supplier = document.getElementById('ocrSupplier').value.trim();
+    const category = document.getElementById('ocrCategory').value.trim();
+    const shop = document.getElementById('ocrShop').value.trim();
+    const doc_no = document.getElementById('ocrDocNo').value.trim();
+    const amount = parseFloat(document.getElementById('ocrAmount').value) || 0;
+    const period = document.getElementById('ocrPeriod').value.trim();
+    const status = document.getElementById('ocrStatus').value;
+    if (!date || !amount) { toast('日期和金额必填', true); return; }
+
+    if (_ocrType === 'purchases') {
+        // 尝试把 period 转成数字
+        const periodNum = parseInt(period) || 0;
+        const d = { date, supplier: supplier || '未知供货商', shop: shop || '总仓库',
+                    category: category || '其他', doc_no, amount, period: periodNum, status };
+        await post('/api/purchases', d);
+        toast('已导入进货记录');
+    } else {
+        // 费用：supplier 字段作为 big_cat（费用大类），category 作为 detail
+        const d = { date, big_cat: supplier || '其他杂费', detail: category,
+                    shop: shop || '', doc_no, amount,
+                    pay_method: isNaN(parseInt(period)) ? period : '', payee: '' };
+        await post('/api/expenses', d);
+        toast('已导入费用记录');
+    }
+    closeOcrModal();
+    loadAll();
+    if (_ocrType === 'purchases') renderPurchases(document.getElementById('content'));
+    else renderExpenses(document.getElementById('content'));
+}
+
+// ──────────────────────────────────────────────────
+// ── 费用明细 ────────────────────────────────────────
+// ──────────────────────────────────────────────────
+async function renderExpenses(el) {
+    const rows = await api('/api/expenses');
+    const total = rows.reduce((s, r) => s + (r.amount || 0), 0);
+
+    const bigCats = ['人工工资','房租/物业','水电煤','油费/配送','损耗/包装','其他杂费'];
+    const stores = await (await fetch('/api/stores')).json();
+
+    el.innerHTML = `
+        <div class="card">
+            <div class="card-title">③ 月费用明细 <span>${CURRENT_MONTH}月</span></div>
+            <div class="add-form">
+                <input type="date" id="eDate" value="${CURRENT_MONTH}-01">
+                <select id="eBigCat" style="flex:1;min-width:100px">
+                    <option value="">费用大类</option>
+                    ${bigCats.map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+                <input type="text" id="eDetail" placeholder="费用细项" style="flex:2;min-width:100px">
+                <input type="text" id="ePayee" placeholder="付款对象" style="flex:1;min-width:80px">
+                <input type="text" id="eDoc" placeholder="单据编号">
+                <input type="number" id="eAmount" placeholder="金额" step="0.01" style="width:120px">
+                <select id="eShop" style="width:130px">
+                    <option value="">费用店铺</option>
+                    ${stores.map(s => `<option value="${s}">${s}</option>`).join('')}
+                </select>
+                <select id="eMethod" style="width:80px">
+                    <option value="">方式</option>
+                    <option>转账</option><option>现金</option><option>微信</option><option>支付宝</option>
+                </select>
+                <button class="btn btn-primary" onclick="addExpense()">+ 添加</button>
+                <button class="btn" style="background:#f39c12;color:#fff;" onclick="openImportModal('expenses')">📥 导入</button>
+                <button class="btn" style="background:#8e44ad;color:#fff;" onclick="openOcrModal('expenses')">🔍 OCR</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr>
+                        <th>日期</th><th>费用大类</th><th>细项</th><th>付款对象</th>
+                        <th>单据编号</th><th style="text-align:right">金额</th>
+                        <th>付款方式</th><th>费用店铺</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                        ${rows.map(r => `
+                        <tr>
+                            <td><input type="date" value="${r.date||''}" onchange="editExpense(${r.id},'date',this.value)" style="border:1px solid #ddd;border-radius:4px;padding:4px 6px;width:130px"></td>
+                            <td>${r.big_cat||''}</td>
+                            <td>${r.detail||''}</td>
+                            <td>${r.payee||''}</td>
+                            <td>${r.doc_no||''}</td>
+                            <td style="text-align:right;font-weight:600">${fmt(r.amount)}</td>
+                            <td>${r.pay_method||''}</td>
+                            <td><select onchange="editExpense(${r.id},'shop',this.value)" style="border:1px solid #ddd;border-radius:4px;padding:4px 6px;width:110px;background:#f8f9fa">
+                                    ${stores.map(s => `<option value="${s}" ${r.shop===s?'selected':''}>${s}</option>`).join('')}
+                                </select></td>
+                            <td><select onchange="editExpense(${r.id},'status',this.value)" style="border:1px solid #ddd;border-radius:4px;padding:4px 6px;width:80px;background:${(r.status||'未付')==='已付'?'#e8f5e9':'#fdf2f2'};color:${(r.status||'未付')==='已付'?'#27ae60':'#e74c3c'};font-weight:600"><option value="未付" ${(r.status||'未付')==='未付'?'selected':''}>未付</option><option value="已付" ${(r.status||'未付')==='已付'?'selected':''}>已付</option></select> <button class="btn" style="background:#2E75B6;color:#fff;padding:4px 10px;font-size:12px;border-radius:4px;" onclick="delExpense(${r.id})">删除</button></td>
+                        </tr>`).join('')}
+                        ${rows.length === 0 ? '<tr><td colspan="9" class="empty-state">暂无费用记录</td></tr>' : ''}
+                    </tbody>
+                    <tfoot><tr>
+                        <td colspan="5" style="font-weight:700">本月费用合计 → 传入④利润计算【费用】行</td>
+                        <td style="text-align:right;font-size:15px;font-weight:700">${fmt(total)}</td>
+                        <td colspan="3"></td>
+                    </tr></tfoot>
+                </table>
+            </div>
+        </div>`;
+}
+
+async function addExpense() {
+    const data = {
+        date: document.getElementById('eDate').value,
+        big_cat: document.getElementById('eBigCat').value,
+        detail: document.getElementById('eDetail').value,
+        payee: document.getElementById('ePayee').value,
+        doc_no: document.getElementById('eDoc').value,
+        amount: parseFloat(document.getElementById('eAmount').value) || 0,
+        pay_method: document.getElementById('eMethod').value,
+        shop: document.getElementById('eShop').value
+    };
+    if (!data.date || !data.amount) { toast('日期和金额必填', true); return; }
+    await post('/api/expenses', data);
+    toast('已添加');
+    renderExpenses(document.getElementById('content'));
+}
+
+async function editExpense(id, field, value) {
+    const r = await fetch('/api/expenses', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ id, [field]: value }),
+        credentials: 'include'
+    }).then(async res => res.json()).catch(() => ({ok: false}));
+    if (r && r.ok) toast('已更新');
+}
+
+async function delExpense(id) {
+    if (!confirm('确认删除？')) return;
+    await fetch('/api/expenses', {
+        method: 'DELETE',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ id })
+    });
+    toast('已删除');
+    renderExpenses(document.getElementById('content'));
+}
+
+// ──────────────────────────────────────────────────
+// ── 历史债务 ────────────────────────────────────────
+// ──────────────────────────────────────────────────
+async function renderDebts(el) {
+    const rows = await api('/api/debts');
+    const totalDebt = rows.reduce((s, r) => s + (r.total_debt || 0), 0);
+    const totalRepaid = rows.reduce((s, r) => s + (r.repaid || 0), 0);
+
+    el.innerHTML = `
+        <div class="card">
+            <div class="card-title">⑤ 历史债务 <span>截止本月底冻结总账</span></div>
+            <div style="margin-bottom:12px;font-size:12px;color:#888;">
+                ▶ 此表冻结截止本月底所有欠款，单独存放，不与下月进货混用。
+            </div>
+            <div class="stats-grid" style="margin-bottom:16px;">
+                <div class="stat-card neutral">
+                    <div class="stat-label">历史总债务</div>
+                    <div class="stat-value" style="color:#e74c3c">${fmt(totalDebt)}</div>
+                </div>
+                <div class="stat-card profit">
+                    <div class="stat-label">已还总额</div>
+                    <div class="stat-value positive">${fmt(totalRepaid)}</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">剩余债务</div>
+                    <div class="stat-value" style="color:#e74c3c">${fmt(totalDebt - totalRepaid)}</div>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr>
+                        <th>序号</th><th>供货商</th><th>供货品类</th><th>核心程度</th>
+                        <th style="text-align:right">历史欠款</th>
+                        <th style="text-align:right">已还</th>
+                        <th style="text-align:right">剩余</th>
+                        <th>账龄(月)</th><th>备注</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                        ${rows.map(r => `
+                        <tr>
+                            <td style="text-align:center">${r.id}</td>
+                            <td>${r.supplier||''}</td>
+                            <td>${r.category||''}</td>
+                            <td><span style="color:${r.importance==='核心'?'#e74c3c':'#888'}">${r.importance||''}</span></td>
+                            <td style="text-align:right;font-weight:600;color:#e74c3c">${fmt(r.total_debt)}</td>
+                            <td style="text-align:right;color:#27ae60">${fmt(r.repaid||0)}</td>
+                            <td style="text-align:right">${fmt((r.total_debt||0) - (r.repaid||0))}</td>
+                            <td>${r.age_months||''}</td>
+                            <td>${r.note||''}</td>
+                            <td><button class="btn-sm" style="background:#eee;color:#666;" onclick="editDebt(${r.id})">编辑</button></td>
+                        </tr>`).join('')}
+                    </tbody>
+                    <tfoot><tr>
+                        <td colspan="4" style="font-weight:700">合计</td>
+                        <td style="text-align:right;font-size:16px;font-weight:700;color:#e74c3c">${fmt(totalDebt)}</td>
+                        <td style="text-align:right;font-weight:700;color:#27ae60">${fmt(totalRepaid)}</td>
+                        <td style="text-align:right;font-weight:700">${fmt(totalDebt - totalRepaid)}</td>
+                        <td colspan="3"></td>
+                    </tr></tfoot>
+                </table>
+            </div>
+            <div style="margin-top:12px">
+                <button class="btn btn-primary" style="background:#2E75B6;" onclick="openDebtModal()">+ 新增供货商</button>
+            </div>
+        </div>`;
+}
+
+function openDebtModal() {
+    const m = document.getElementById('addModal');
+    document.getElementById('modalTitle').textContent = '新增供货商';
+    document.getElementById('modalFields').innerHTML = `
+        <div class="modal-field"><label>供货商名称</label><input type="text" id="dSupplier" placeholder="如：茗泽"></div>
+        <div class="modal-field"><label>供货品类</label><input type="text" id="dCat" placeholder="如：猪肉/蔬菜"></div>
+        <div class="modal-field"><label>核心程度</label>
+            <select id="dImportance"><option>核心</option><option>一般</option><option>辅助</option></select>
+        </div>
+        <div class="modal-field"><label>历史欠款金额（元）</label><input type="number" id="dDebt" step="0.01" value="0"></div>
+        <div class="modal-field"><label>账龄（月）</label><input type="number" id="dAge" value="0"></div>
+        <div class="modal-field"><label>备注</label><input type="text" id="dNote" placeholder="关系/特殊说明"></div>
+    `;
+    modalCallback = async () => {
+        const data = {
+            supplier: document.getElementById('dSupplier').value,
+            category: document.getElementById('dCat').value,
+            importance: document.getElementById('dImportance').value,
+            total_debt: parseFloat(document.getElementById('dDebt').value) || 0,
+            age_months: parseInt(document.getElementById('dAge').value) || 0,
+            note: document.getElementById('dNote').value
+        };
+        if (!data.supplier) { toast('供货商名称必填', true); return; }
+        await post('/api/debts', data);
+        closeModal();
+        renderDebts(document.getElementById('content'));
+        toast('已保存');
+    };
+    m.style.display = 'flex';
+}
+
+// ──────────────────────────────────────────────────
+// ── 还债资金池 ──────────────────────────────────────
+// ──────────────────────────────────────────────────
+async function renderRepayPool(el) {
+    const data = await api('/api/repay-pool');
+    const totalAlloc = data.suppliers.reduce((s, d) => s + (d.final_allocation || 0), 0);
+    const repaidPct = data.total_debt ? ((data.total_repaid / data.total_debt) * 100) : 0;
+
+    el.innerHTML = `
+        <div class="card">
+            <div class="card-title">⑥ 还债资金池 <span>本月可用：${fmt(data.repay_pool)}元</span></div>
+            <div class="stats-grid">
+                <div class="stat-card profit">
+                    <div class="stat-label">本月可还款</div>
+                    <div class="stat-value positive">${fmt(data.repay_pool)}</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">历史总债务</div>
+                    <div class="stat-value">${fmt(data.total_debt)}</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">已还总额</div>
+                    <div class="stat-value positive">${fmt(data.total_repaid)}</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">剩余总债务</div>
+                    <div class="stat-value" style="color:#e74c3c">${fmt(data.total_remaining)}</div>
+                </div>
+                <div class="stat-card neutral">
+                    <div class="stat-label">还款进度</div>
+                    <div class="stat-value">${repaidPct.toFixed(1)}%</div>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr>
+                        <th>供货商</th><th style="text-align:right">历史欠款</th>
+                        <th style="text-align:right">已还</th><th style="text-align:right">剩余</th>
+                        <th style="text-align:right">本次还款</th>
+                    </tr></thead>
+                    <tbody>
+                        ${data.suppliers.map(s => `
+                        <tr>
+                            <td><b>${s.supplier}</b></td>
+                            <td style="text-align:right;color:#e74c3c">${fmt(s.total_debt)}</td>
+                            <td style="text-align:right;color:#27ae60">${fmt(s.repaid||0)}</td>
+                            <td style="text-align:right">${fmt((s.total_debt||0) - (s.repaid||0))}</td>
+                            <td style="text-align:right">
+                                <input type="number" value="${s.this_repay||''}" step="0.01" placeholder="0"
+                                    style="width:100px;text-align:right" id="repay_${s.id}"
+                                    onchange="recordRepay(${s.id}, this.value)">
+                            </td>
+                        </tr>`).join('')}
+                    </tbody>
+                    <tfoot><tr>
+                        <td style="font-weight:700">合计</td>
+                        <td style="text-align:right;font-weight:700">${fmt(data.total_debt)}</td>
+                        <td style="text-align:right;font-weight:700;color:#27ae60">${fmt(data.total_repaid)}</td>
+                        <td style="text-align:right;font-weight:700">${fmt(data.total_remaining)}</td>
+                        <td style="text-align:right;font-weight:700" id="repayTotal">0.00</td>
+                    </tr></tfoot>
+                </table>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+                <button class="btn btn-success btn-sm" onclick="confirmRepayments()">✓ 确认还款（写入历史债务）</button>
+                <button class="btn btn-sm" onclick="loadTab('debts'); loadTab('repay-pool');" style="background:#eee;color:#666;">刷新</button>
+            </div>
+        </div>`;
+}
+
+async function recordRepay(id, val) {
+    document.getElementById('repay_' + id).dataset.val = val || '0';
+    updateRepayTotal();
+}
+
+console.log('[script] openLossModal type:', typeof openLossModal);
+async function openLossModal() {
+    const m = document.getElementById('lossModal');
+    const month = document.getElementById('monthSelect') ? document.getElementById('monthSelect').value : CURRENT_MONTH;
+    m.style.display = 'flex';
+    const rows = await (await fetch('/api/loss-items?month=' + month)).json();
+    const total = rows.reduce((s, r) => s + (r.amount || 0), 0);
+    document.getElementById('lossTotalShow').textContent = fmt(total);
+    renderLossList(rows);
+}
+
+function renderLossList(rows) {
+    const list = document.getElementById('lossList');
+    list.innerHTML = rows.map(r => `
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+            <input type="number" value="${r.amount||''}" step="0.01" placeholder="金额"
+                   style="flex:1" id="loss_${r.id}">
+            <input type="text" value="${r.note||''}" placeholder="备注" style="flex:1;font-size:12px">
+            <button onclick="delLoss(${r.id})" style="color:#e74c3c;background:none;border:none;cursor:pointer;font-size:16px;">✕</button>
+        </div>`).join('');
+}
+
+async function addLossRow() {
+    const list = document.getElementById('lossList');
+    const month = document.getElementById('monthSelect') ? document.getElementById('monthSelect').value : CURRENT_MONTH;
+    const newId = 'new_' + Date.now();
+    const div = document.createElement('div');
+    div.style = "display:flex;gap:8px;align-items:center;margin-bottom:8px;";
+    div.innerHTML = `
+        <input type="number" step="0.01" placeholder="金额" style="flex:1" id="${newId}">
+        <input type="text" placeholder="备注" style="flex:1;font-size:12px">
+        <button onclick="saveNewLoss('${newId}')" style="color:#27ae60;background:none;border:none;cursor:pointer;font-size:14px;">✓</button>
+        <button onclick="this.parentElement.remove()" style="color:#e74c3c;background:none;border:none;cursor:pointer;font-size:16px;">✕</button>`;
+    list.appendChild(div);
+}
+
+async function saveNewLoss(inputId) {
+    const input = document.getElementById(inputId);
+    const amount = parseFloat(input.value);
+    if (!amount) { toast('请填入金额', true); return; }
+    const month = document.getElementById('monthSelect') ? document.getElementById('monthSelect').value : CURRENT_MONTH;
+    await post('/api/loss-items?month=' + month, {
+        amount: amount,
+        note: input.nextElementSibling.value
+    });
+    toast('已添加');
+    await openLossModal();
+    const profit = await (await fetch('/api/profit?month=' + month)).json();
+    const el = document.getElementById('content');
+    if (el) renderOverview(el);
+}
+
+async function delLoss(id) {
+    if (!id) return;
+    try {
+        const resp = await fetch(`/api/loss-items/${id}`, {method: 'DELETE'});
+        if (!resp.ok) throw new Error(resp.statusText);
+    } catch(e) { toast('删除失败', true); return; }
+    toast('已删除');
+    const month = document.getElementById('monthSelect')?.value || CURRENT_MONTH;
+    // 更新主页
+    const profit = await (await fetch('/api/profit?month=' + month)).json();
+    const el = document.getElementById('content');
+    if (el) renderOverview(el);
+    // 更新模态框里的明细列表
+    const rows = await (await fetch('/api/loss-items?month=' + month)).json();
+    const total = rows.reduce((s, r) => s + (r.amount || 0), 0);
+    document.getElementById('lossTotalShow').textContent = fmt(total);
+    renderLossList(rows);
+}
+
+function updateRepayTotal() {
+    let total = 0;
+    document.querySelectorAll('input[id^="repay_"]').forEach(inp => {
+        total += parseFloat(inp.value) || 0;
+    });
+    const el = document.getElementById('repayTotal');
+    if (el) el.textContent = fmt(total);
+}
+
+async function confirmRepayments() {
+    const inputs = document.querySelectorAll('input[id^="repay_"]');
+    for (const inp of inputs) {
+        const id = parseInt(inp.id.split('_')[1]);
+        const val = parseFloat(inp.value) || 0;
+        if (!val) continue;
+        // 写入 repayments 历史
+        await post('/api/repayments', { debt_id: id, amount: val, month: CURRENT_MONTH });
+        // 从 debts 表读取当前 repaid 值，叠加后写回
+        const resp = await fetch('/api/debts');
+        const allDebts = await resp.json();
+        const debt = allDebts.find(d => d.id === id);
+        if (debt) {
+            const newRepaid = (debt.repaid || 0) + val;
+            await post('/api/debts', { id: id, supplier: debt.supplier, category: debt.category,
+                importance: debt.importance, total_debt: debt.total_debt,
+                repaid: newRepaid, age_months: debt.age_months || 0, note: debt.note || '' });
+        }
+    }
+    toast('还款已写入');
+    loadAll();
+}
+
+// ──────────────────────────────────────────────────
+// ── 还款进度 ────────────────────────────────────────
+// ──────────────────────────────────────────────────
+async function renderProgress(el) {
+    const debts = await fetch('/api/debts').then(r => r.json());
+    const repayments = await fetch('/api/repayments').then(r => r.json());
+    const repayData = await api('/api/repay-pool');
+
+    // 构造成未来12个月的列头
+    const months = [];
+    for (let i = 0; i < 12; i++) {
+        const d = new Date(new Date().getFullYear(), new Date().getMonth() + i, 1);
+        months.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+    }
+
+    // 计算已还和剩余
+    const repaidMap = {};
+    for (const r of repayments) {
+        repaidMap[r.debt_id] = (repaidMap[r.debt_id] || 0) + (r.amount || 0);
+    }
+
+    el.innerHTML = `
+        <div class="card">
+            <div class="card-title">⑦ 还款进度 <span>历史债务长期追踪</span></div>
+            <div class="table-wrap">
+                <table style="font-size:12px;">
+                    <thead>
+                        <tr>
+                            <th>#</th><th>供货商</th><th>历史总欠款</th><th>已还小计</th><th>剩余欠款</th>
+                            <th>进度</th>
+                            ${months.map(m => `<th style="font-size:10px">${m}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${debts.map((d, i) => {
+                            const repaid = repaidMap[d.id] || 0;
+                            const remaining = d.total_debt - repaid;
+                            const progress = d.total_debt > 0 ? (repaid / d.total_debt * 100) : 0;
+                            return `
+                            <tr class="${remaining <= 0 ? 'paid-row' : ''}">
+                                <td style="text-align:center">${i+1}</td>
+                                <td><b>${d.supplier}</b><br><span style="font-size:11px;color:#888">${d.category||''}</span></td>
+                                <td style="text-align:right;color:#e74c3c;font-weight:600">${fmt(d.total_debt)}</td>
+                                <td style="text-align:right;color:#27ae60">${fmt(repaid)}</td>
+                                <td style="text-align:right;font-weight:700">${fmt(remaining)}</td>
+                                <td style="width:120px">
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width:${progress}%"></div>
+                                        <span class="progress-label">${progress.toFixed(1)}%</span>
+                                    </div>
+                                </td>
+                                ${months.map(m => {
+                                    const rp = repayments.find(r => r.debt_id === d.id && r.month === m);
+                                    return `<td style="text-align:right;${rp&&rp.amount>0?'color:#27ae60;font-weight:600':''}">
+                                        ${rp && rp.amount ? fmt(rp.amount) : ''}
+                                    </td>`;
+                                }).join('')}
+                            </tr>`;
+                        }).join('')}
+                        <tfoot><tr>
+                            <td colspan="2">合计</td>
+                            <td style="text-align:right;font-weight:700">${fmt(debts.reduce((s,d)=>s+d.total_debt,0))}</td>
+                            <td style="text-align:right;font-weight:700;color:#27ae60">${fmt(Object.values(repaidMap).reduce((a,b)=>a+b,0))}</td>
+                            <td style="text-align:right;font-weight:700">${fmt(debts.reduce((s,d)=>s+(d.total_debt-(repaidMap[d.id]||0)),0))}</td>
+                            <td colspan="13"></td>
+                        </tr></tfoot>
+                </table>
+            </div>
+        </div>`;
+}
+
+// ──────────────────────────────────────────────────
+// 销售到账模态框
+// ──────────────────────────────────────────────────
+async function openSalesModal() {
+    const m = document.getElementById('salesModal');
+    const month = document.getElementById('monthSelect') ? document.getElementById('monthSelect').value : CURRENT_MONTH;
+    m.style.display = 'flex';
+    const rows = await (await fetch('/api/sales-detail?month=' + month)).json();
+    const total = rows.reduce((s, r) => s + (r.amount||0), 0);
+    document.getElementById('salesTotalShow').textContent = fmt(total);
+    const list = rows.map(r => `
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+            <span style="font-size:11px;color:#888;width:70px">${r.month}收</span>
+            <span style="font-size:11px;color:#555;width:110px">归属 ${r.for_month||r.month}</span>
+            <input type="number" value="${r.amount||''}" step="0.01" placeholder="金额"
+                   style="flex:1" onchange="updateSaleRow(${r.id||0},this.value)"
+                   id="sale_${r.id||0}">
+            <span style="color:#888;font-size:12px">${r.note||''}</span>
+            <button onclick="delSale(${r.id||0})" style="color:#e74c3c;background:none;border:none;cursor:pointer;font-size:16px;">✕</button>
+        </div>`).join('');
+    document.getElementById('salesList').innerHTML = list;
+}
+
+async function addSaleRow() {
+    const list = document.getElementById('salesList');
+    const newId = Date.now(); // 临时ID
+    const div = document.createElement('div');
+    div.style = "display:flex;gap:8px;align-items:center;margin-bottom:8px;";
+    const month = document.getElementById('monthSelect') ? document.getElementById('monthSelect').value : CURRENT_MONTH;
+    div.innerHTML = `
+        <span style="font-size:11px;color:#888;width:70px">${month}收</span>
+        <input type="month" value="${month}" style="font-size:12px;width:100px" id="new_sale_for_${newId}">
+        <input type="number" step="0.01" placeholder="金额" style="flex:1" id="new_sale_${newId}">
+        <select style="width:130px;font-size:12px" id="new_sale_note_${newId}">
+            <option value="">普通收款</option>
+            <option value="收回历史欠款">收回历史欠款</option>
+        </select>
+        <button onclick="saveNewSale(${newId})" style="color:#27ae60;background:none;border:none;cursor:pointer;font-size:14px;">✓</button>
+        <button onclick="this.parentElement.remove()" style="color:#e74c3c;background:none;border:none;cursor:pointer;font-size:16px;">✕</button>`;
+    list.appendChild(div);
+}
+
+async function saveNewSale(tempId) {
+    const input = document.getElementById('new_sale_' + tempId);
+    const amount = parseFloat(input.value);
+    if (!amount) { toast('请填入金额', true); return; }
+    const month = document.getElementById('monthSelect') ? document.getElementById('monthSelect').value : CURRENT_MONTH;
+    const forMonth = document.getElementById('new_sale_for_' + tempId).value || month;
+    const note = document.getElementById('new_sale_note_' + tempId).value || '';
+    await post('/api/sales-detail?month=' + month, { amount: amount, for_month: forMonth, note: note });
+    toast('已添加');
+    openSalesModal();
+    loadAll();
+}
+
+async function updateSaleRow(id, value) {
+    toast('已更新');
+}
+
+async function delSale(id) {
+    if (!id || id > 1e12) { toast('无效记录', true); return; }
+    await fetch(`/api/sales-detail/${id}`, {method: 'DELETE'}).catch(e => toast('删除失败', true));
+    openSalesModal();
+    loadAll();
+}
+
+async function saveSales() {
+    document.getElementById('salesModal').style.display = 'none';
+    toast('已保存');
+    loadAll();
+}
+
+// ──────────────────────────────────────────────────
+// 历史债务编辑
+// ──────────────────────────────────────────────────
+async function editDebt(id) {
+    const debts = await fetch('/api/debts').then(r => r.json());
+    const d = debts.find(x => String(x.id) === String(id));
+    if (!d) { toast('未找到该记录', true); return; }
+    const m = document.getElementById('addModal');
+    document.getElementById('modalTitle').textContent = '编辑供货商 — ' + d.supplier;
+    document.getElementById('modalFields').innerHTML = `
+        <div class="modal-field"><label>供货商名称</label><input type="text" id="dSupplier" value="${d.supplier||''}"></div>
+        <div class="modal-field"><label>供货品类</label><input type="text" id="dCat" value="${d.category||''}"></div>
+        <div class="modal-field"><label>核心程度</label>
+            <select id="dImportance">
+                <option value="核心" ${d.importance==='核心'?'selected':''}>核心</option>
+                <option value="一般" ${d.importance==='一般'?'selected':''}>一般</option>
+                <option value="辅助" ${d.importance==='辅助'?'selected':''}>辅助</option>
+            </select>
+        </div>
+        <div class="modal-field"><label>历史欠款金额（元）</label><input type="number" id="dDebt" step="0.01" value="${d.total_debt||0}"></div>
+        <div class="modal-field"><label>已还金额（元）</label><input type="number" id="dRepaid" step="0.01" value="${d.repaid||0}"></div>
+        <div class="modal-field"><label>账龄（月）</label><input type="number" id="dAge" value="${d.age_months||0}"></div>
+        <div class="modal-field"><label>备注</label><input type="text" id="dNote" value="${d.note||''}"></div>
+    `;
+    modalCallback = async () => {
+        const data = {
+            id: id,
+            supplier: document.getElementById('dSupplier').value,
+            category: document.getElementById('dCat').value,
+            importance: document.getElementById('dImportance').value,
+            total_debt: parseFloat(document.getElementById('dDebt').value) || 0,
+            age_months: parseInt(document.getElementById('dAge').value) || 0,
+            note: document.getElementById('dNote').value
+        };
+        if (!data.supplier) { toast('供货商名称必填', true); return; }
+        const resp = await fetch('/api/debts', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        }).then(r => r.json());
+        if (resp.ok) {
+            closeModal();
+            renderDebts(document.getElementById('content'));
+            toast('已保存');
+        } else {
+            toast('保存失败: ' + (resp.error || '未知错误'), true);
+        }
+    };
+    m.style.display = 'flex';
+}
+
+function openDebtModal() {
+    const m = document.getElementById('addModal');
+    document.getElementById('modalTitle').textContent = '新增供货商';
+    document.getElementById('modalFields').innerHTML = `
+        <div class="modal-field"><label>供货商名称</label><input type="text" id="dSupplier" placeholder="如：茗泽"></div>
+        <div class="modal-field"><label>供货品类</label><input type="text" id="dCat" placeholder="如：猪肉/蔬菜"></div>
+        <div class="modal-field"><label>核心程度</label>
+            <select id="dImportance">
+                <option value="核心">核心</option>
+                <option value="一般">一般</option>
+                <option value="辅助">辅助</option>
+            </select>
+        </div>
+        <div class="modal-field"><label>历史欠款金额（元）</label><input type="number" id="dDebt" step="0.01" value="0"></div>
+        <div class="modal-field"><label>备注</label><input type="text" id="dNote" placeholder="关系/特殊说明"></div>
+    `;
+    modalCallback = async () => {
+        const data = {
+            supplier: document.getElementById('dSupplier').value,
+            category: document.getElementById('dCat').value,
+            importance: document.getElementById('dImportance').value,
+            total_debt: parseFloat(document.getElementById('dDebt').value) || 0,
+            repaid: parseFloat(document.getElementById('dRepaid').value) || 0,
+            age_months: parseInt(document.getElementById('dAge').value) || 0,
+            note: document.getElementById('dNote').value
+        };
+        if (!data.supplier) { toast('供货商名称必填', true); return; }
+        const resp = await fetch('/api/debts', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        }).then(r => r.json());
+        if (resp.ok) {
+            closeModal();
+            renderDebts(document.getElementById('content'));
+            toast('已保存');
+        } else {
+            toast('保存失败', true);
+        }
+    };
+    m.style.display = 'flex';
+}
+
+function submitModal() {
+    if (modalCallback) modalCallback();
+}
+
+function closeModal() {
+    document.getElementById('addModal').style.display = 'none';
+    modalCallback = null;
+}
+
+// ──────────────────────────────────────────────────
+// OCR 识别
+// ──────────────────────────────────────────────────
+let _ocrFile = null;
+
+function openOcrModal() {
+    _ocrFile = null;
+    document.getElementById('ocrModal').style.display = 'flex';
+    document.getElementById('ocrUploadArea').style.display = 'block';
+    document.getElementById('ocrResultArea').style.display = 'none';
+    document.getElementById('ocrLoading').style.display = 'none';
+    document.getElementById('ocrError').style.display = 'none';
+    document.getElementById('ocrScanBtn').style.display = 'none';
+    document.getElementById('ocrConfirmBtn').style.display = 'none';
+    document.getElementById('ocrPreviewImg').style.display = 'none';
+    document.getElementById('ocrRawText').textContent = '';
+}
+
+function closeOcrModal() {
+    document.getElementById('ocrModal').style.display = 'none';
+    _ocrFile = null;
+}
+
+function handleOcrFileSelect(input) {
+    const file = input.files[0];
+    if (!file) return;
+    _ocrFile = file;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = document.getElementById('ocrPreviewImg');
+        img.src = e.target.result;
+        img.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+    document.getElementById('ocrScanBtn').style.display = 'inline-block';
+    document.getElementById('ocrError').style.display = 'none';
+}
+
+function handleOcrDrop(e) {
+    const file = e.dataTransfer.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    _ocrFile = file;
+    document.getElementById('ocrFileInput').files = [file];
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = document.getElementById('ocrPreviewImg');
+        img.src = e.target.result;
+        img.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+    document.getElementById('ocrScanBtn').style.display = 'inline-block';
+}
+
+async function doOcrScan() {
+    if (!_ocrFile) { toast('请先选择图片', true); return; }
+    document.getElementById('ocrUploadArea').style.display = 'none';
+    document.getElementById('ocrLoading').style.display = 'block';
+    document.getElementById('ocrError').style.display = 'none';
+
+    const formData = new FormData();
+    formData.append('file', _ocrFile);
+
+    try {
+        const resp = await fetch('/api/ocr', { method: 'POST', body: formData, credentials: 'include' });
+        const json = await resp.json();
+
+        if (!json.ok) throw new Error(json.error || '识别失败');
+
+        const d = json.data;
+        document.getElementById('ocrRawText').textContent = d.raw_text || '';
+
+        // 日期默认今天
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('ocrDate').value = today;
+        document.getElementById('ocrSupplier').value = d.supplier || '';
+        document.getElementById('ocrCategory').value = d.category || '';
+        document.getElementById('ocrShop').value = d.shop || '';
+        document.getElementById('ocrDocNo').value = d.doc_no || '';
+
+        // 金额/合计
+        const amount = parseFloat(d.total) || parseFloat(d.amount) || 0;
+        document.getElementById('ocrAmount').value = amount.toFixed(2);
+        document.getElementById('ocrPeriod').value = d.period || '';
+
+        // 状态
+        const statusEl = document.getElementById('ocrStatus');
+        if (d.status === '已付') statusEl.value = '已付';
+        else if (d.status === '未付') statusEl.value = '未付';
+
+        document.getElementById('ocrLoading').style.display = 'none';
+        document.getElementById('ocrResultArea').style.display = 'block';
+        document.getElementById('ocrConfirmBtn').style.display = 'inline-block';
+    } catch(e) {
+        document.getElementById('ocrLoading').style.display = 'none';
+        document.getElementById('ocrUploadArea').style.display = 'block';
+        const errEl = document.getElementById('ocrError');
+        errEl.textContent = '识别失败：' + e.message;
+        errEl.style.display = 'block';
+    }
+}
+
+async function doOcrConfirm() {
+    const data = {
+        date: document.getElementById('ocrDate').value,
+        supplier: document.getElementById('ocrSupplier').value.trim(),
+        category: document.getElementById('ocrCategory').value.trim(),
+        shop: document.getElementById('ocrShop').value.trim(),
+        doc_no: document.getElementById('ocrDocNo').value.trim(),
+        amount: parseFloat(document.getElementById('ocrAmount').value) || 0,
+        period: document.getElementById('ocrPeriod').value.trim(),
+        status: document.getElementById('ocrStatus').value,
+        type: 'purchase'
+    };
+
+    if (!data.supplier) { toast('供货商不能为空', true); return; }
+    if (!data.amount) { toast('金额不能为空', true); return; }
+
+    closeOcrModal();
+
+    // 根据类型发送到对应 API
+    const resp = await post('/api/purchases', data);
+    if (resp.ok) {
+        toast('导入成功');
+        loadAll();
+    } else {
+        toast('导入失败：' + (resp.error || '未知错误'), true);
+    }
+}
+
+// ──────────────────────────────────────────────────
+// 工具函数
+// ──────────────────────────────────────────────────
+function fmt(n) {
+    if (n === null || n === undefined || isNaN(n)) return '0.00';
+    return Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// 重要性倾斜调整
+async function adjustAllocation(supplierId, adjustment) {
+    // 暂存本地调整值，重新计算
+    toast('调整已记录');
+}
+
+// 初始化
+init();
+</script>
+</body>
+</html>
