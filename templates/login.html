@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>赢味商贸 - 管理系统登录</title>
+<title>{{ company_name }} - 管理系统登录</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -105,8 +105,7 @@ body {
 <div class="overlay"></div>
 <div class="login-box">
     <div class="logo">
-        <h1>赢味商贸</h1>
-        <p>YINGWEI TRADING CO., LTD.</p>
+        <h1>{{ company_name }}</h1>
     </div>
 
     {% if error %}

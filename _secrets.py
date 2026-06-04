@@ -130,6 +130,34 @@ def get_ocr_space_key() -> str:
 
 
 # ═══════════════════════════════════════════════════
+# 公司名（登录页 logo / 标题 / title）
+# ═══════════════════════════════════════════════════
+def get_company_name(default: str = "进销存管理系统") -> str:
+    """获取公司名（登录页展示用）
+
+    三级回退：环境变量 COMPANY_NAME → secrets.json → 启动时 input() → 默认占位
+    """
+    env_val = os.environ.get("COMPANY_NAME")
+    if env_val:
+        return env_val
+
+    cfg = _load_json(_SECRETS_FILE, {})
+    if cfg.get("company_name"):
+        return cfg["company_name"]
+
+    sys.stdout.write("\n[SETUP] 首次运行：配置公司名（登录页 logo / 标题）\n")
+    sys.stdout.write(f"        留空将使用默认: 「{default}」\n")
+    user_input = _prompt("  请输入公司名", allow_empty=True)
+    if not user_input:
+        user_input = default
+        sys.stdout.write(f"  [OK] 使用默认公司名: {default}\n")
+
+    cfg["company_name"] = user_input
+    _save_json(_SECRETS_FILE, cfg)
+    return user_input
+
+
+# ═══════════════════════════════════════════════════
 # 用户账号/密码
 # ═══════════════════════════════════════════════════
 def get_users() -> dict:

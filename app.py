@@ -24,6 +24,14 @@ app.config['OCR_SPACE_KEY'] = _secrets.get_ocr_space_key()
 
 # 允许的用户账号 {username: sha256_hash} —— 从 users.json 加载或首次启动时设置
 USERS = _secrets.get_users()
+# 公司名（登录页 logo / 标题 / title）—— 启动时配置一次
+COMPANY_NAME = _secrets.get_company_name()
+
+
+@app.context_processor
+def inject_globals():
+    """所有 Jinja 模板都能直接用 {{ company_name }} 变量"""
+    return {'company_name': COMPANY_NAME}
 
 def login_required(f):
     @wraps(f)
